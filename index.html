@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recipe Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F7F3ED;
+      --bg-card: #FFFFFF;
+      --text: #2C1810;
+      --text-muted: #8B7355;
+      --accent: #C84B31;
+      --accent-hover: #A33D28;
+      --accent-light: #FFF0EB;
+      --border: #E8DFD3;
+      --border-focus: #C84B31;
+      --success: #2D6A4F;
+      --success-bg: #D8F3DC;
+      --shadow-sm: 0 1px 3px rgba(44,24,16,0.06);
+      --shadow-md: 0 4px 16px rgba(44,24,16,0.08);
+      --shadow-lg: 0 12px 40px rgba(44,24,16,0.12);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 999;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    .page-header {
+      text-align: center;
+      padding: 48px 24px 32px;
+      position: relative;
+    }
+
+    .page-header::after {
+      content: '';
+      display: block;
+      width: 60px;
+      height: 3px;
+      background: var(--accent);
+      margin: 20px auto 0;
+      border-radius: 2px;
+    }
+
+    .page-header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .page-header p {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 400;
+    }
+
+    .form-container {
+      max-width: 780px;
+      margin: 0 auto 80px;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      transition: box-shadow 0.3s ease;
+      animation: cardIn 0.5s ease both;
+    }
+
+    .card:hover { box-shadow: var(--shadow-md); }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+    .card:nth-child(5) { animation-delay: 0.2s; }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title .icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-light);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(200,75,49,0.1);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #C4B8A8;
+    }
+
+    textarea { resize: vertical; min-height: 100px; }
+
+    .field-group { margin-bottom: 18px; }
+    .field-group:last-child { margin-bottom: 0; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .row, .row-3 { grid-template-columns: 1fr; }
+      .card { padding: 24px 20px; }
+    }
+
+    /* Dynamic list items */
+    .list-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      animation: slideIn 0.25s ease both;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .list-item input,
+    .list-item textarea {
+      flex: 1;
+    }
+
+    .list-item .number {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 10px;
+    }
+
+    .btn-remove {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .btn-remove:hover {
+      background: #FDE8E8;
+      color: #C84B31;
+    }
+
+    .btn-add {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: 1.5px dashed var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s;
+      margin-top: 4px;
+    }
+
+    .btn-add:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    /* Image upload */
+    .image-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .image-upload-area:hover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .image-upload-area.has-image {
+      padding: 0;
+      border-style: solid;
+    }
+
+    .image-upload-area img {
+      width: 100%;
+      height: 280px;
+      object-fit: cover;
+      display: block;
+      border-radius: calc(var(--radius) - 2px);
+    }
+
+    .image-upload-area .overlay {
+      display: none;
+    }
+
+    .image-upload-area.has-image .overlay {
+      display: flex;
+      position: absolute;
+      inset: 0;
+      background: rgba(44,24,16,0.5);
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .image-upload-area.has-image:hover .overlay { opacity: 1; }
+
+    .upload-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+
+    .upload-text { color: var(--text-muted); font-size: 0.9rem; }
+    .upload-text strong { color: var(--accent); }
+
+    input[type="file"] { display: none; }
+
+    /* Submit */
+    .btn-submit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 18px 32px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-body);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 16px rgba(200,75,49,0.3);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(200,75,49,0.35);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-submit .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      padding: 16px 28px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.95rem;
+      z-index: 1000;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); color: white; }
+    .toast.error { background: #C84B31; color: white; }
+
+    /* Setup banner */
+    .setup-banner {
+      max-width: 780px;
+      margin: 0 auto 24px;
+      padding: 0 20px;
+    }
+
+    .setup-banner-inner {
+      background: linear-gradient(135deg, #FFF8E1 0%, #FFF0EB 100%);
+      border: 1px solid #F0D9A0;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .setup-banner-inner summary {
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .setup-banner-inner code {
+      background: rgba(44,24,16,0.07);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+    }
+
+    .setup-banner-inner ol {
+      margin: 12px 0 0 20px;
+    }
+
+    .setup-banner-inner li {
+      margin-bottom: 6px;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>Recipe Builder</h1>
+  <p>Craft &amp; save your favorite recipes</p>
+</header>
+
+<div class="setup-banner">
+  <details class="setup-banner-inner">
+    <summary>⚙️ First-time setup — connect to Google Sheets</summary>
+    <ol>
+      <li>Create a Google Sheet and name the first tab <code>Recipes</code></li>
+      <li>Add headers in row 1: <code>Recipe Name</code>, <code>Servings</code>, <code>Prep Time</code>, <code>Cook Time</code>, <code>Ingredients</code>, <code>Steps</code>, <code>Image URL</code>, <code>Date Added</code></li>
+      <li>Go to <strong>Extensions → Apps Script</strong> and paste the Web App code (see <code>google-apps-script.js</code>)</li>
+      <li>Deploy as a <strong>Web App</strong> (execute as yourself, anyone can access)</li>
+      <li>Copy the deployed URL and set it in the <code>APPS_SCRIPT_URL</code> variable below or in your <code>.env</code></li>
+    </ol>
+  </details>
+</div>
+
+<div class="form-container" id="app">
+  <!-- Basic Info -->
+  <div class="card">
+    <h2 class="card-title"><span class="icon">🍽️</span> Basic Info</h2>
+    <div class="field-group">
+      <label for="recipeName">Recipe Name</label>
+      <input type="text" id="recipeName" placeholder="e.g. Grandma's Chicken Pot Pie" />
+    </div>
+    <div class="row-3">
+      <div class="field-group">
+        <label for="servings">Servings</label>
+        <input type="number" id="servings" placeholder="4" min="1" />
+      </div>
+      <div class="field-group">
+        <label for="prepTime">Prep Time (min)</label>
+        <input type="number" id="prepTime" placeholder="20" min="0" />
+      </div>
+      <div class="field-group">
+        <label for="cookTime">Cook Time (min)</label>
+        <input type="number" id="cookTime" placeholder="45" min="0" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Image -->
+  <div class="card">
+    <h2 class="card-title"><span class="icon">📸</span> Dish Photo</h2>
+    <div class="image-upload-area" id="imageUploadArea" onclick="document.getElementById('imageInput').click()">
+      <div class="upload-placeholder">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-text">Click to upload a photo — <strong>Browse</strong></div>
+        <div class="upload-text" style="font-size:0.8rem; margin-top:4px;">JPG, PNG, or WebP • Max 2MB</div>
+      </div>
+      <div class="overlay">📸 Change photo</div>
+      <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" onchange="handleImageUpload(event)" />
+    </div>
+  </div>
+
+  <!-- Ingredients -->
+  <div class="card">
+    <h2 class="card-title"><span class="icon">🥕</span> Ingredients</h2>
+    <div id="ingredientsList"></div>
+    <button class="btn-add" onclick="addIngredient()">+ Add ingredient</button>
+  </div>
+
+  <!-- Steps -->
+  <div class="card">
+    <h2 class="card-title"><span class="icon">📝</span> Steps</h2>
+    <div id="stepsList"></div>
+    <button class="btn-add" onclick="addStep()">+ Add step</button>
+  </div>
+
+  <!-- Submit -->
+  <button class="btn-submit" id="submitBtn" onclick="submitRecipe()">
+    Save Recipe to Google Sheets
+  </button>
+</div>
+
+<div class="footer">Recipe Builder — Saves directly to your Google Sheet</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ============================================================
+  // CONFIG: Set your Google Apps Script Web App URL here
+  // ============================================================
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywqBKNO2PXLwugP51bYVFrqBxQWxtfZ9aPyhmz7jxcA93-vdbc-3rWruVuqhN95-1lPQ/exec';
+  // ============================================================
+
+  let ingredients = [''];
+  let steps = [''];
+  let imageBase64 = null;
+  let imageFileName = null;
+
+  function render() {
+    renderIngredients();
+    renderSteps();
+  }
+
+  function renderIngredients() {
+    const container = document.getElementById('ingredientsList');
+    container.innerHTML = ingredients.map((val, i) => `
+      <div class="list-item">
+        <input type="text" 
+          value="${escapeHtml(val)}" 
+          placeholder="e.g. 2 cups all-purpose flour"
+          oninput="ingredients[${i}] = this.value" />
+        <button class="btn-remove" onclick="removeIngredient(${i})" title="Remove" ${ingredients.length === 1 ? 'style="visibility:hidden"' : ''}>×</button>
+      </div>
+    `).join('');
+  }
+
+  function renderSteps() {
+    const container = document.getElementById('stepsList');
+    container.innerHTML = steps.map((val, i) => `
+      <div class="list-item">
+        <span class="number">${i + 1}</span>
+        <textarea 
+          placeholder="Describe this step..."
+          oninput="steps[${i}] = this.value"
+          rows="2"
+        >${escapeHtml(val)}</textarea>
+        <button class="btn-remove" onclick="removeStep(${i})" title="Remove" ${steps.length === 1 ? 'style="visibility:hidden"' : ''}>×</button>
+      </div>
+    `).join('');
+  }
+
+  function addIngredient() { ingredients.push(''); renderIngredients(); }
+  function addStep() { steps.push(''); renderSteps(); }
+
+  function removeIngredient(i) {
+    if (ingredients.length > 1) { ingredients.splice(i, 1); renderIngredients(); }
+  }
+
+  function removeStep(i) {
+    if (steps.length > 1) { steps.splice(i, 1); renderSteps(); }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Image must be under 2MB', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      imageBase64 = e.target.result;
+      imageFileName = file.name;
+
+      const area = document.getElementById('imageUploadArea');
+      area.classList.add('has-image');
+
+      // Remove old image if exists
+      const existing = area.querySelector('img');
+      if (existing) existing.remove();
+
+      const img = document.createElement('img');
+      img.src = imageBase64;
+      area.insertBefore(img, area.firstChild);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = type === 'success' ? `✓ ${message}` : `⚠ ${message}`;
+    toast.className = `toast ${type} show`;
+    setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  function setLoading(loading) {
+    const btn = document.getElementById('submitBtn');
+    if (loading) {
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div> Saving...';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = 'Save Recipe to Google Sheets';
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('recipeName').value = '';
+    document.getElementById('servings').value = '';
+    document.getElementById('prepTime').value = '';
+    document.getElementById('cookTime').value = '';
+    ingredients = [''];
+    steps = [''];
+    imageBase64 = null;
+    imageFileName = null;
+    const area = document.getElementById('imageUploadArea');
+    area.classList.remove('has-image');
+    const img = area.querySelector('img');
+    if (img) img.remove();
+    document.getElementById('imageInput').value = '';
+    render();
+  }
+
+  async function submitRecipe() {
+    const recipeName = document.getElementById('recipeName').value.trim();
+    const servings = document.getElementById('servings').value;
+    const prepTime = document.getElementById('prepTime').value;
+    const cookTime = document.getElementById('cookTime').value;
+    const filteredIngredients = ingredients.filter(i => i.trim());
+    const filteredSteps = steps.filter(s => s.trim());
+
+    // Validation
+    if (!recipeName) { showToast('Please enter a recipe name', 'error'); return; }
+    if (!servings) { showToast('Please enter serving size', 'error'); return; }
+    if (filteredIngredients.length === 0) { showToast('Add at least one ingredient', 'error'); return; }
+    if (filteredSteps.length === 0) { showToast('Add at least one step', 'error'); return; }
+
+    if (!APPS_SCRIPT_URL) {
+      showToast('Set your Apps Script URL first (see setup)', 'error');
+      return;
+    }
+
+    setLoading(true);
+
+    const payload = {
+      recipeName,
+      servings: Number(servings),
+      prepTime: prepTime ? `${prepTime} min` : 'N/A',
+      cookTime: cookTime ? `${cookTime} min` : 'N/A',
+      ingredients: filteredIngredients.join('\n'),
+      steps: filteredSteps.map((s, i) => `${i + 1}. ${s}`).join('\n'),
+      image: imageBase64 || '',
+      imageFileName: imageFileName || ''
+    };
+
+    try {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+
+      // no-cors means we can't read the response, but the request went through
+      showToast('Recipe saved to Google Sheets!', 'success');
+      resetForm();
+    } catch (error) {
+      console.error(error);
+      showToast('Failed to save. Check your Apps Script URL.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Init
+  render();
+</script>
+</body>
+</html>
